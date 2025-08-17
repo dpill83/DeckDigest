@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deck to CSV Exporter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .deck-input {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        .deck-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .options-section {
+            margin-bottom: 30px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .option-item input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        .option-item label {
+            font-weight: 500;
+            color: #495057;
+            cursor: pointer;
+        }
+
+        .button-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .card-image {
+            width: 40px;
+            height: 56px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-section {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🃏 Deck to CSV Exporter</h1>
+            <p>Paste your deck list and export card information to CSV format</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <h2>📝 Deck List Input</h2>
+                <textarea 
+                    id="deckInput" 
+                    class="deck-input" 
+                    placeholder="Paste your deck list here...&#10;&#10;Example format:&#10;4 Lightning Bolt&#10;2 Counterspell&#10;1 Jace, the Mind Sculptor&#10;&#10;Or:&#10;4x Lightning Bolt&#10;2x Counterspell&#10;1x Jace, the Mind Sculptor"
+                ></textarea>
+            </div>
+
+            <div class="options-section">
+                <h2>⚙️ CSV Export Options</h2>
+                <p>Select which card information you want to include in the CSV:</p>
+                <div class="options-controls">
+                    <button id="checkAllBtn" class="btn btn-secondary" style="margin-bottom: 15px;">
+                        ✅ Check All
+                    </button>
+                    <button id="uncheckAllBtn" class="btn btn-secondary" style="margin-bottom: 15px;">
+                        ❌ Uncheck All
+                    </button>
+                </div>
+                <div class="options-grid">
+                    <div class="option-item">
+                        <input type="checkbox" id="name" checked>
+                        <label for="name">Card Name</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="quantity" checked>
+                        <label for="quantity">Quantity</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="type_line" checked>
+                        <label for="type_line">Type Line</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="mana_cost" checked>
+                        <label for="mana_cost">Mana Cost</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="oracle_text" checked>
+                        <label for="oracle_text">Rules Text</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="power" checked>
+                        <label for="power">Power</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="toughness" checked>
+                        <label for="toughness">Toughness</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="color_identity">
+                        <label for="color_identity">Color Identity</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="colors">
+                        <label for="colors">Colors</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="cmc">
+                        <label for="cmc">CMC</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="loyalty">
+                        <label for="loyalty">Loyalty</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="rarity">
+                        <label for="rarity">Rarity</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="set">
+                        <label for="set">Set</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="artist">
+                        <label for="artist">Artist</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="flavor_text">
+                        <label for="flavor_text">Flavor Text</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="keywords">
+                        <label for="keywords">Keywords</label>
+                    </div>
+                    <div class="option-item">
+                        <input type="checkbox" id="image_url">
+                        <label for="image_url">Image URL</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-section">
+                <button id="parseBtn" class="btn btn-primary">
+                    <span id="parseBtnText">🔍 Parse Deck List</span>
+                    <span id="parseBtnSpinner" class="loading-spinner" style="display: none;"></span>
+                </button>
+                <div class="export-buttons" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button id="exportCsvBtn" class="btn btn-success" disabled>
+                        📊 Export CSV
+                    </button>
+                    <button id="exportJsonBtn" class="btn btn-success" disabled>
+                        📄 Export JSON
+                    </button>
+                    <button id="exportTxtBtn" class="btn btn-success" disabled>
+                        📝 Export TXT
+                    </button>
+                </div>
+                <button id="clearBtn" class="btn btn-secondary">
+                    🗑️ Clear All
+                </button>
+            </div>
+
+            <div id="status" class="status" style="display: none;"></div>
+            <div id="progressBar" class="progress-bar" style="display: none;">
+                <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+
+            <div id="resultsSection" class="results-section" style="display: none;">
+                <h2>📋 Parsed Cards</h2>
+                <div id="resultsTable"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DeckParser {
+            constructor() {
+                this.cards = [];
+                this.selectedFields = [];
+                this.cardCache = new Map(); // Cache for card data
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.updateSelectedFields();
+            }
+
+            bindEvents() {
+                document.getElementById('parseBtn').addEventListener('click', () => this.parseDeck());
+                document.getElementById('exportCsvBtn').addEventListener('click', () => this.exportToCSV());
+                document.getElementById('exportJsonBtn').addEventListener('click', () => this.exportToJSON());
+                document.getElementById('exportTxtBtn').addEventListener('click', () => this.exportToTXT());
+                document.getElementById('clearBtn').addEventListener('click', () => this.clearAll());
+                document.getElementById('checkAllBtn').addEventListener('click', () => this.checkAll());
+                document.getElementById('uncheckAllBtn').addEventListener('click', () => this.uncheckAll());
+                
+                // Bind checkbox events
+                const checkboxes = document.querySelectorAll('.options-grid input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.addEventListener('change', () => this.updateSelectedFields());
+                });
+            }
+
+            updateSelectedFields() {
+                this.selectedFields = Array.from(document.querySelectorAll('.options-grid input[type="checkbox"]:checked'))
+                    .map(cb => cb.id);
+            }
+
+            async parseDeck() {
+                const deckInput = document.getElementById('deckInput').value.trim();
+                if (!deckInput) {
+                    this.showStatus('Please enter a deck list first.', 'error');
+                    return;
+                }
+
+                this.showStatus('Parsing deck list...', 'loading');
+                this.showProgressBar();
+                this.setParseButtonLoading(true);
+
+                try {
+                    // Extract unique card names with quantities
+                    const cardQuantities = this.extractCardQuantities(deckInput);
+                    const uniqueCardNames = Object.keys(cardQuantities);
+                    
+                    this.showStatus(`Found ${uniqueCardNames.length} unique cards. Fetching data...`, 'loading');
+                    
+                    // Fetch data for unique cards in parallel batches
+                    const cardDataMap = {};
+                    const batchSize = 5; // Process 5 cards at a time to respect rate limits
+                    
+                    for (let i = 0; i < uniqueCardNames.length; i += batchSize) {
+                        const batch = uniqueCardNames.slice(i, i + batchSize);
+                        this.updateProgress((i / uniqueCardNames.length) * 100);
+                        
+                        // Fetch batch in parallel
+                        const batchPromises = batch.map(async (cardName) => {
+                            try {
+                                const cardData = await this.fetchCardData(cardName);
+                                return { cardName, cardData };
+                            } catch (error) {
+                                console.warn(`Failed to fetch data for ${cardName}:`, error);
+                                return { 
+                                    cardName, 
+                                    cardData: {
+                                        name: cardName,
+                                        quantity: cardQuantities[cardName],
+                                        error: 'Failed to fetch card data'
+                                    }
+                                };
+                            }
+                        });
+                        
+                        const batchResults = await Promise.all(batchPromises);
+                        
+                        // Store results
+                        batchResults.forEach(({ cardName, cardData }) => {
+                            if (cardData) {
+                                cardData.quantity = cardQuantities[cardName];
+                                cardDataMap[cardName] = cardData;
+                            }
+                        });
+                        
+                        // Small delay between batches to respect rate limits
+                        if (i + batchSize < uniqueCardNames.length) {
+                            await new Promise(resolve => setTimeout(resolve, 100));
+                        }
+                    }
+
+                    // Convert map to array
+                    this.cards = Object.values(cardDataMap);
+
+                    this.updateProgress(100);
+                    this.displayResults();
+                    this.showStatus(`Successfully parsed ${this.cards.length} unique cards!`, 'success');
+                    document.getElementById('exportCsvBtn').disabled = false;
+                    document.getElementById('exportJsonBtn').disabled = false;
+                    document.getElementById('exportTxtBtn').disabled = false;
+                } catch (error) {
+                    console.error('Error parsing deck:', error);
+                    this.showStatus('Error parsing deck list. Please check your input.', 'error');
+                } finally {
+                    this.hideProgressBar();
+                    this.setParseButtonLoading(false);
+                }
+            }
+
+            extractCardQuantities(deckInput) {
+                const lines = deckInput.split('\n').filter(line => line.trim());
+                const cardQuantities = {};
+
+                for (const line of lines) {
+                    // Match patterns like "4 Lightning Bolt" or "2x Counterspell" or "1 Jace, the Mind Sculptor"
+                    // Also handle set codes like "4 Island (tla) 283" or "2x Plains (tle) 302"
+                    const match = line.match(/^(\d+)(?:x\s*)?(.+)$/);
+                    if (match) {
+                        const quantity = parseInt(match[1]);
+                        let cardName = match[2].trim();
+                        
+                        // Remove set codes and collector numbers from card name
+                        // Pattern: (set_code) number or just (set_code)
+                        // Handle formats like "Sol Ring (30a) 563" - this is NOT a set code, it's a collector number
+                        // Only remove actual set codes (3-4 letter codes like "tla", "tle", "cmm", etc.)
+                        cardName = cardName.replace(/\s*\(([a-z]{3,4})\)\s*\d*:?\d*\s*$/i, '');
+                        
+                        // Also handle patterns like "Soul Warden (plst) MM3-24"
+                        cardName = cardName.replace(/\s*\(([a-z]{3,4})\)\s*[A-Z0-9]+-\d+\s*$/i, '');
+                        
+                        // Handle collector numbers without set codes like "Sol Ring 563" or "Sol Ring (30a) 563"
+                        cardName = cardName.replace(/\s*\d+\s*$/i, ''); // Remove trailing numbers
+                        cardName = cardName.replace(/\s*\([^)]+\)\s*$/i, ''); // Remove trailing parentheses with any content
+                        
+                        // Clean up any remaining whitespace
+                        cardName = cardName.trim();
+                        
+                        if (cardName) {
+                            // Accumulate quantities for the same card
+                            cardQuantities[cardName] = (cardQuantities[cardName] || 0) + quantity;
+                        }
+                    }
+                }
+
+                return cardQuantities;
+            }
+
+            getQuantityFromName(cardName) {
+                // This is a fallback - the main parsing should handle quantities
+                return 1;
+            }
+
+            async fetchCardData(cardName) {
+                // Check cache first
+                if (this.cardCache.has(cardName)) {
+                    return this.cardCache.get(cardName);
+                }
+
+                try {
+                    // First try with the exact card name
+                    const response = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cardName)}`);
+                    if (response.ok) {
+                        const card = await response.json();
+                        const cardData = this.formatCardData(card);
+                        this.cardCache.set(cardName, cardData); // Cache the result
+                        return cardData;
+                    }
+                    
+                    // If that fails, try searching for cards with the same name
+                    const searchResponse = await fetch(`https://api.scryfall.com/cards/search?q=!"${encodeURIComponent(cardName)}"`);
+                    if (searchResponse.ok) {
+                        const searchResult = await searchResponse.json();
+                        if (searchResult.data && searchResult.data.length > 0) {
+                            // Use the first result (usually the most recent printing)
+                            const cardData = this.formatCardData(searchResult.data[0]);
+                            this.cardCache.set(cardName, cardData); // Cache the result
+                            return cardData;
+                        }
+                    }
+                    
+                    throw new Error(`HTTP ${response.status}`);
+                } catch (error) {
+                    console.error(`Error fetching ${cardName}:`, error);
+                    return null;
+                }
+            }
+
+            formatCardData(card) {
+                return {
+                    name: card.name || '',
+                    quantity: 1, // Will be calculated during parsing
+                    colors: card.colors ? card.colors.join(', ') : '',
+                    color_identity: card.color_identity ? card.color_identity.join(', ') : '',
+                    cmc: card.cmc || '',
+                    mana_cost: card.mana_cost || '',
+                    type_line: card.type_line || '',
+                    oracle_text: card.oracle_text || '',
+                    power: card.power || '',
+                    toughness: card.toughness || '',
+                    loyalty: card.loyalty || '',
+                    rarity: card.rarity || '',
+                    set: card.set_name || '',
+                    artist: card.artist || '',
+                    flavor_text: card.flavor_text || '',
+                    keywords: card.keywords ? card.keywords.join(', ') : '',
+                    image_url: card.image_uris ? card.image_uris.small : ''
+                };
+            }
+
+            displayResults() {
+                const resultsSection = document.getElementById('resultsSection');
+                const resultsTable = document.getElementById('resultsTable');
+                
+                if (this.cards.length === 0) {
+                    resultsSection.style.display = 'none';
+                    return;
+                }
+
+                // Cards are already unique with correct quantities
+                const uniqueCards = this.cards;
+
+                // Create table
+                let tableHTML = '<table class="results-table"><thead><tr>';
+                
+                // Add headers based on selected fields
+                this.selectedFields.forEach(field => {
+                    const fieldName = this.getFieldDisplayName(field);
+                    tableHTML += `<th>${fieldName}</th>`;
+                });
+                
+                tableHTML += '</tr></thead><tbody>';
+
+                // Add rows
+                uniqueCards.forEach(card => {
+                    const hasError = card.error;
+                    tableHTML += `<tr${hasError ? ' style="background-color: #fff3cd;"' : ''}>`;
+                    this.selectedFields.forEach(field => {
+                        let value = card[field] || '';
+                        
+                        // Show error message if card couldn't be fetched
+                        if (hasError && field === 'name') {
+                            value = `${value} (Not found)`;
+                        }
+                        
+                        // Special handling for image URLs
+                        if (field === 'image_url' && value) {
+                            value = `<img src="${value}" alt="${card.name}" class="card-image" onerror="this.style.display='none'">`;
+                        }
+                        
+                        // Escape HTML for CSV compatibility
+                        if (typeof value === 'string' && !value.includes('<img')) {
+                            value = value.replace(/"/g, '""');
+                        }
+                        
+                        tableHTML += `<td>${value}</td>`;
+                    });
+                    tableHTML += '</tr>';
+                });
+
+                tableHTML += '</tbody></table>';
+                resultsTable.innerHTML = tableHTML;
+                resultsSection.style.display = 'block';
+            }
+
+            getFieldDisplayName(field) {
+                const fieldNames = {
+                    name: 'Card Name',
+                    quantity: 'Quantity',
+                    colors: 'Colors',
+                    color_identity: 'Color Identity',
+                    cmc: 'CMC',
+                    mana_cost: 'Mana Cost',
+                    type_line: 'Type Line',
+                    oracle_text: 'Rules Text',
+                    power: 'Power',
+                    toughness: 'Toughness',
+                    loyalty: 'Loyalty',
+                    rarity: 'Rarity',
+                    set: 'Set',
+                    artist: 'Artist',
+                    flavor_text: 'Flavor Text',
+                    keywords: 'Keywords',
+                    image_url: 'Image'
+                };
+                return fieldNames[field] || field;
+            }
+
+            exportToCSV() {
+                if (this.cards.length === 0) {
+                    this.showStatus('No cards to export.', 'error');
+                    return;
+                }
+
+                // Cards are already unique with correct quantities
+                const uniqueCards = this.cards;
+
+                // Create CSV content
+                let csvContent = '';
+                
+                // Add headers
+                const headers = this.selectedFields.map(field => this.getFieldDisplayName(field));
+                csvContent += headers.map(header => `"${header}"`).join(',') + '\n';
+
+                // Add data rows
+                uniqueCards.forEach(card => {
+                    const row = this.selectedFields.map(field => {
+                        let value = card[field] || '';
+                        
+                        // Clean up the value for CSV
+                        if (typeof value === 'string') {
+                            // Remove HTML tags
+                            value = value.replace(/<[^>]*>/g, '');
+                            // Escape quotes
+                            value = value.replace(/"/g, '""');
+                        }
+                        
+                        return `"${value}"`;
+                    });
+                    csvContent += row.join(',') + '\n';
+                });
+
+                // Create and download file
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `deck_export_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                this.showStatus('CSV file downloaded successfully!', 'success');
+            }
+
+            clearAll() {
+                document.getElementById('deckInput').value = '';
+                document.getElementById('resultsSection').style.display = 'none';
+                document.getElementById('exportCsvBtn').disabled = true;
+                document.getElementById('exportJsonBtn').disabled = true;
+                document.getElementById('exportTxtBtn').disabled = true;
+                this.cards = [];
+                this.cardCache.clear(); // Clear the cache
+                this.hideStatus();
+                this.hideProgressBar();
+            }
+
+            showStatus(message, type) {
+                const status = document.getElementById('status');
+                status.textContent = message;
+                status.className = `status ${type}`;
+                status.style.display = 'block';
+            }
+
+            hideStatus() {
+                document.getElementById('status').style.display = 'none';
+            }
+
+            showProgressBar() {
+                document.getElementById('progressBar').style.display = 'block';
+            }
+
+            hideProgressBar() {
+                document.getElementById('progressBar').style.display = 'none';
+            }
+
+            updateProgress(percentage) {
+                document.getElementById('progressFill').style.width = `${percentage}%`;
+            }
+
+            setParseButtonLoading(loading) {
+                const btn = document.getElementById('parseBtn');
+                const text = document.getElementById('parseBtnText');
+                const spinner = document.getElementById('parseBtnSpinner');
+                
+                if (loading) {
+                    btn.disabled = true;
+                    text.style.display = 'none';
+                    spinner.style.display = 'inline-block';
+                } else {
+                    btn.disabled = false;
+                    text.style.display = 'inline';
+                    spinner.style.display = 'none';
+                }
+            }
+
+            checkAll() {
+                const checkboxes = document.querySelectorAll('.options-grid input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = true;
+                });
+                this.updateSelectedFields();
+            }
+
+            uncheckAll() {
+                const checkboxes = document.querySelectorAll('.options-grid input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                this.updateSelectedFields();
+            }
+
+            exportToJSON() {
+                if (this.cards.length === 0) {
+                    this.showStatus('No cards to export.', 'error');
+                    return;
+                }
+
+                const uniqueCards = this.cards;
+                const exportData = uniqueCards.map(card => {
+                    const cardData = {};
+                    this.selectedFields.forEach(field => {
+                        let value = card[field] || '';
+                        
+                        // Clean up the value
+                        if (typeof value === 'string') {
+                            value = value.replace(/<[^>]*>/g, '');
+                        }
+                        
+                        cardData[this.getFieldDisplayName(field)] = value;
+                    });
+                    return cardData;
+                });
+
+                const jsonContent = JSON.stringify(exportData, null, 2);
+                const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `deck_export_${new Date().toISOString().split('T')[0]}.json`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                this.showStatus('JSON file downloaded successfully!', 'success');
+            }
+
+            exportToTXT() {
+                if (this.cards.length === 0) {
+                    this.showStatus('No cards to export.', 'error');
+                    return;
+                }
+
+                const uniqueCards = this.cards;
+                let txtContent = '';
+
+                // Add headers
+                const headers = this.selectedFields.map(field => this.getFieldDisplayName(field));
+                txtContent += headers.join('\t') + '\n';
+
+                // Add data rows
+                uniqueCards.forEach(card => {
+                    const row = this.selectedFields.map(field => {
+                        let value = card[field] || '';
+                        
+                        // Clean up the value
+                        if (typeof value === 'string') {
+                            value = value.replace(/<[^>]*>/g, '');
+                            // Replace newlines and tabs with spaces
+                            value = value.replace(/[\r\n\t]/g, ' ');
+                        }
+                        
+                        return value;
+                    });
+                    txtContent += row.join('\t') + '\n';
+                });
+
+                const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `deck_export_${new Date().toISOString().split('T')[0]}.txt`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                this.showStatus('TXT file downloaded successfully!', 'success');
+            }
+        }
+
+        // Initialize the parser when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new DeckParser();
+        });
+    </script>
+</body>
+</html>
