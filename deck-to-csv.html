@@ -16,6 +16,11 @@
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
         }
 
         .container {
@@ -25,6 +30,12 @@
             border-radius: 15px;
             box-shadow: 0 20px 40px rgba(0,0,0,0.1);
             overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .container {
+            background: #2d3748;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
         }
 
         .header {
@@ -32,6 +43,11 @@
             color: white;
             padding: 30px;
             text-align: center;
+            position: relative;
+        }
+
+        body.dark-mode .header {
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
         }
 
         .header h1 {
@@ -46,6 +62,11 @@
 
         .content {
             padding: 30px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .content {
+            color: #e2e8f0;
         }
 
         .input-section {
@@ -56,6 +77,11 @@
             color: #2c3e50;
             margin-bottom: 15px;
             font-size: 1.5em;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .input-section h2 {
+            color: #e2e8f0;
         }
 
         .deck-input {
@@ -67,12 +93,24 @@
             font-family: 'Courier New', monospace;
             font-size: 14px;
             resize: vertical;
-            transition: border-color 0.3s ease;
+            transition: all 0.3s ease;
+            background: white;
+            color: #333;
         }
 
         .deck-input:focus {
             outline: none;
             border-color: #667eea;
+        }
+
+        body.dark-mode .deck-input {
+            background: #4a5568;
+            border-color: #718096;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .deck-input:focus {
+            border-color: #90cdf4;
         }
 
         .options-section {
@@ -93,6 +131,12 @@
             background: #f8f9fa;
             border-radius: 8px;
             border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .option-item {
+            background: #4a5568;
+            border-color: #718096;
         }
 
         .option-item input[type="checkbox"] {
@@ -104,6 +148,11 @@
             font-weight: 500;
             color: #495057;
             cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .option-item label {
+            color: #e2e8f0;
         }
 
         .button-section {
@@ -200,6 +249,12 @@
             border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .results-table {
+            background: #4a5568;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
 
         .results-table th,
@@ -213,10 +268,58 @@
             background: #f8f9fa;
             font-weight: 600;
             color: #495057;
+            transition: all 0.3s ease;
         }
 
         .results-table tr:hover {
             background: #f8f9fa;
+            transition: background 0.3s ease;
+        }
+
+        body.dark-mode .results-table th {
+            background: #2d3748;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .results-table tr:hover {
+            background: #718096;
+        }
+
+        body.dark-mode .results-table td {
+            color: #e2e8f0;
+            border-bottom-color: #718096;
+        }
+
+        .dark-mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .dark-mode-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        body.dark-mode .dark-mode-toggle {
+            background: rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body.dark-mode .dark-mode-toggle:hover {
+            background: rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
         }
 
         .card-image {
@@ -292,6 +395,9 @@
 <body>
     <div class="container">
         <div class="header">
+            <button id="darkModeToggle" class="dark-mode-toggle" title="Toggle Dark Mode">
+                🌙
+            </button>
             <h1>🃏 Deck to CSV Exporter</h1>
             <p>Paste your deck list and export card information to CSV format</p>
         </div>
@@ -434,6 +540,7 @@
             init() {
                 this.bindEvents();
                 this.updateSelectedFields();
+                this.initDarkMode();
             }
 
             bindEvents() {
@@ -444,6 +551,7 @@
                 document.getElementById('clearBtn').addEventListener('click', () => this.clearAll());
                 document.getElementById('checkAllBtn').addEventListener('click', () => this.checkAll());
                 document.getElementById('uncheckAllBtn').addEventListener('click', () => this.uncheckAll());
+                document.getElementById('darkModeToggle').addEventListener('click', () => this.toggleDarkMode());
                 
                 // Bind checkbox events
                 const checkboxes = document.querySelectorAll('.options-grid input[type="checkbox"]');
@@ -905,6 +1013,37 @@
                 document.body.removeChild(link);
 
                 this.showStatus('TXT file downloaded successfully!', 'success');
+            }
+
+            initDarkMode() {
+                // Check if user has a saved preference
+                const savedMode = localStorage.getItem('darkMode');
+                if (savedMode === 'true') {
+                    this.enableDarkMode();
+                }
+            }
+
+            toggleDarkMode() {
+                const body = document.body;
+                const toggle = document.getElementById('darkModeToggle');
+                
+                if (body.classList.contains('dark-mode')) {
+                    this.disableDarkMode();
+                } else {
+                    this.enableDarkMode();
+                }
+            }
+
+            enableDarkMode() {
+                document.body.classList.add('dark-mode');
+                document.getElementById('darkModeToggle').textContent = '☀️';
+                localStorage.setItem('darkMode', 'true');
+            }
+
+            disableDarkMode() {
+                document.body.classList.remove('dark-mode');
+                document.getElementById('darkModeToggle').textContent = '🌙';
+                localStorage.setItem('darkMode', 'false');
             }
         }
 
